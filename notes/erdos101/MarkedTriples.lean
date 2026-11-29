@@ -688,4 +688,24 @@ theorem regular_cubic_chord {N i j k : ℤ} (hi : 0 < i) (hiN : i < N)
     field_simp [nz]
     linear_combination -h
 
+theorem regular_point_inj {N i j : ℤ} (hi : 0 < i) (hiN : i < N)
+    (hj : 0 < j) (hjN : j < N) (he : regularCubicPoint N i = regularCubicPoint N j) : i = j := by
+  apply regularParameter_inj hi hiN hj hjN
+  by_contra hn
+  exact cubic_y_ne hn (congrArg (fun (v : ℝ²) => v 1) he)
+
+theorem regular_secant_unique {N a b c d : ℤ} (ha : 0 < a) (haN : a < N)
+    (hb : 0 < b) (hbN : b < N) (hc : 0 < c) (hcN : c < N) (hd : 0 < d) (hdN : d < N)
+    (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c) (had : a ≠ d) (hbd : b ≠ d)
+    (h₁ : regularCubicPoint N c ∈ line[ℝ,regularCubicPoint N a,regularCubicPoint N b])
+    (h₂ : regularCubicPoint N d ∈ line[ℝ,regularCubicPoint N a,regularCubicPoint N b]) : c = d := by
+  apply regularParameter_inj hc hcN hd hdN
+  apply cubic_chord_unique_third _ _ _ _ _ h₁ h₂
+  all_goals intro he
+  · exact hab (regularParameter_inj ha haN hb hbN he)
+  · exact hac (regularParameter_inj ha haN hc hcN he)
+  · exact hbc (regularParameter_inj hb hbN hc hcN he)
+  · exact had (regularParameter_inj ha haN hd hdN he)
+  · exact hbd (regularParameter_inj hb hbN hd hdN he)
+
 end MarkedTriples
