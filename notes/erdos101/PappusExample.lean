@@ -1,5 +1,4 @@
-import Mathlib
-import FormalConjecturesForMathlib.Geometry.«2d»
+import IntegerPlane
 
 namespace PappusExample
 
@@ -9,60 +8,24 @@ def coordinates : Fin 9 → ℤ × ℤ :=
   ![(1200,0), (0,120), (312,48), (120,0), (240,120), (225,45), (360,0), (600,120), (80,40)]
 
 noncomputable def point (i : Fin 9) : ℝ² :=
-  WithLp.toLp 2 ![((coordinates i).1 : ℝ), ((coordinates i).2 : ℝ)]
+  IntegerPlane.point (coordinates i)
 
 def red (i : Fin 3) : Fin 9 := ⟨i, by omega⟩
 def blue (i : Fin 3) : Fin 9 := ⟨i.val + 3, by omega⟩
 def green (i : Fin 3) : Fin 9 := ⟨i.val + 6, by omega⟩
 
 def determinant (i j k : Fin 9) : ℤ :=
-  let p := coordinates i
-  let q := coordinates j
-  let s := coordinates k
-  (s.1-p.1)*(q.2-p.2) - (s.2-p.2)*(q.1-p.1)
+  IntegerPlane.det (coordinates i) (coordinates j) (coordinates k)
 
 private theorem distinctX : Function.Injective (fun i => (coordinates i).1) := by decide
 
 theorem point_injective : Function.Injective point := by
-  intro i j eq
-  apply distinctX
-  have h := congrArg (fun p : ℝ² => p 0) eq
-  change ((coordinates i).1 : ℝ) = ((coordinates j).1 : ℝ) at h
-  exact_mod_cast h
+  exact IntegerPlane.point_injective.comp (fun _ _ h => distinctX (congrArg Prod.fst h))
 
 /-- For the nine indexed points, the integer determinant tests membership in the actual real affine line. -/
 theorem mem_line {i j : Fin 9} (hij : i ≠ j) (k : Fin 9) :
     point k ∈ line[ℝ,point i,point j] ↔ determinant i j k = 0 := by
-  let p := point i
-  let q := point j
-  let r := point k
-  have ne : q 0-p 0 ≠ 0 := by
-    apply sub_ne_zero.mpr
-    change ((coordinates j).1 : ℝ) ≠ ((coordinates i).1 : ℝ)
-    exact_mod_cast (fun h => hij (distinctX h).symm : (coordinates j).1 ≠ (coordinates i).1)
-  have geom : r ∈ line[ℝ,p,q] ↔ (r 0-p 0)*(q 1-p 1) - (r 1-p 1)*(q 0-p 0) = 0 := by
-    rw [mem_affineSpan_pair_iff_exists_lineMap_eq]
-    constructor
-    · rintro ⟨t,ht⟩
-      rw [← ht]
-      simp only [AffineMap.lineMap_apply, vsub_eq_sub, vadd_eq_add, PiLp.add_apply,
-        PiLp.sub_apply, PiLp.smul_apply, smul_eq_mul]
-      ring
-    · intro h
-      refine ⟨(r 0-p 0)/(q 0-p 0),?_⟩
-      ext l
-      fin_cases l
-      · change (r 0-p 0)/(q 0-p 0)*(q 0-p 0)+p 0 = r 0
-        rw [div_mul_cancel₀ _ ne]
-        ring
-      · change (r 0-p 0)/(q 0-p 0)*(q 1-p 1)+p 1 = r 1
-        field_simp [ne]
-        linear_combination h
-  rw [geom]
-  change (((coordinates k).1:ℝ)-(coordinates i).1)*((coordinates j).2-(coordinates i).2) -
-    ((coordinates k).2-(coordinates i).2)*((coordinates j).1-(coordinates i).1)=0 ↔ _
-  unfold determinant
-  norm_cast
+  exact IntegerPlane.mem_line (fun h => hij (distinctX (congrArg Prod.fst h))) _
 
 abbrev Triple := Fin 3 × Fin 3 × Fin 3
 

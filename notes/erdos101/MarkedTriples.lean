@@ -500,20 +500,17 @@ private lemma at_most_four {W : Finset ℝ²} (no5 : NonCollinearFor 5 (W : Set 
   obtain ⟨t,rfl⟩ := mem_affineSpan_pair_iff_exists_lineMap_eq.mp (Finset.mem_filter.mp (hsub hx)).2
   exact ⟨t, by simp [AffineMap.lineMap_apply]⟩
 
-/-- A partial three-colored configuration missing at most m-2 of its m²
-possible marked carriers completes on the original point sets: every red-blue
-line has exactly one point of each color. -/
-theorem every_red_blue_pair_completes {W₁ W₂ W₃ : Finset ℝ²} {m h : ℕ}
+/-- Near-completion forces equal color multiplicities on every red-blue line. -/
+theorem chart_balanced {W₁ W₂ W₃ : Finset ℝ²} {m h : ℕ}
     (w₁ : W₁.card = m) (w₂ : W₂.card = m) (w₃ : W₃.card = m)
     (rb : Disjoint W₁ W₂) (rg : Disjoint W₁ W₃) (bg : Disjoint W₂ W₃)
     (chart : (↑(W₁ ∪ W₂ ∪ W₃) : Set ℝ²).InjOn (fun p => p 0))
-    (no5 : NonCollinearFor 5 ((W₁ ∪ W₂ ∪ W₃ : Finset ℝ²) : Set ℝ²))
     (T : Finset (ℝ² × ℝ² × ℝ²))
     (ht : ∀ e ∈ T, e.1 ∈ W₁ ∧ e.2.1 ∈ W₂ ∧ e.2.2 ∈ W₃ ∧ e.2.2 ∈ line[ℝ,e.1,e.2.1])
     (hi : (T : Set (ℝ² × ℝ² × ℝ²)).InjOn (fun e => line[ℝ,e.1,e.2.1]))
     (many : m ^ 2 ≤ T.card + h) (few : h + 1 < m) :
     ∀ p ∈ W₁, ∀ q ∈ W₂, let pred := fun s => s ∈ line[ℝ,p,q]
-      (W₁.filter pred).card = 1 ∧ (W₂.filter pred).card = 1 ∧ (W₃.filter pred).card = 1 := by
+      (W₁.filter pred).card = (W₂.filter pred).card ∧ (W₂.filter pred).card = (W₃.filter pred).card := by
   classical
   obtain ⟨k, hk⟩ := marked_triples_pencil w₁ w₂ w₃ rb chart T ht hi many few
   intro p hp q hq
@@ -537,6 +534,18 @@ theorem every_red_blue_pair_completes {W₁ W₂ W₃ : Finset ℝ²} {m h : ℕ
   dsimp only at eqRB eqBG
   rw [line_count t ne coord W₁, line_count t ne coord W₂] at eqRB
   rw [line_count t ne coord W₂, line_count t ne coord W₃] at eqBG
+  exact ⟨eqRB,eqBG⟩
+
+theorem simple_of_no_five {W₁ W₂ W₃ : Finset ℝ²} {p q : ℝ²} (hp : p ∈ W₁)
+    (rb : Disjoint W₁ W₂) (rg : Disjoint W₁ W₃) (bg : Disjoint W₂ W₃)
+    (no5 : NonCollinearFor 5 ((W₁ ∪ W₂ ∪ W₃ : Finset ℝ²) : Set ℝ²))
+    (balanced : let pred := fun s => s ∈ line[ℝ,p,q];
+      (W₁.filter pred).card = (W₂.filter pred).card ∧ (W₂.filter pred).card = (W₃.filter pred).card) :
+    let pred := fun s => s ∈ line[ℝ,p,q];
+      (W₁.filter pred).card = 1 ∧ (W₂.filter pred).card = 1 ∧ (W₃.filter pred).card = 1 := by
+  classical
+  let pred := fun s => s ∈ line[ℝ,p,q]
+  obtain ⟨eqRB,eqBG⟩ := balanced
   have pos : 0 < (W₁.filter pred).card := Finset.card_pos.mpr
     ⟨p, Finset.mem_filter.mpr ⟨hp, left_mem_affineSpan_pair ..⟩⟩
   have cap := at_most_four no5 p q
@@ -551,6 +560,23 @@ theorem every_red_blue_pair_completes {W₁ W₂ W₃ : Finset ℝ²} {m h : ℕ
   change (W₁.filter pred).card = 1 ∧ (W₂.filter pred).card = 1 ∧ (W₃.filter pred).card = 1
   omega
 
+/-- A partial three-colored configuration missing at most m-2 of its m²
+possible marked carriers completes on the original point sets: every red-blue
+line has exactly one point of each color. -/
+theorem every_red_blue_pair_completes {W₁ W₂ W₃ : Finset ℝ²} {m h : ℕ}
+    (w₁ : W₁.card = m) (w₂ : W₂.card = m) (w₃ : W₃.card = m)
+    (rb : Disjoint W₁ W₂) (rg : Disjoint W₁ W₃) (bg : Disjoint W₂ W₃)
+    (chart : (↑(W₁ ∪ W₂ ∪ W₃) : Set ℝ²).InjOn (fun p => p 0))
+    (no5 : NonCollinearFor 5 ((W₁ ∪ W₂ ∪ W₃ : Finset ℝ²) : Set ℝ²))
+    (T : Finset (ℝ² × ℝ² × ℝ²))
+    (ht : ∀ e ∈ T, e.1 ∈ W₁ ∧ e.2.1 ∈ W₂ ∧ e.2.2 ∈ W₃ ∧ e.2.2 ∈ line[ℝ,e.1,e.2.1])
+    (hi : (T : Set (ℝ² × ℝ² × ℝ²)).InjOn (fun e => line[ℝ,e.1,e.2.1]))
+    (many : m ^ 2 ≤ T.card + h) (few : h + 1 < m) :
+    ∀ p ∈ W₁, ∀ q ∈ W₂, let pred := fun s => s ∈ line[ℝ,p,q]
+      (W₁.filter pred).card = 1 ∧ (W₂.filter pred).card = 1 ∧ (W₃.filter pred).card = 1 := by
+  intro p hp q hq
+  exact simple_of_no_five hp rb rg bg no5
+    (chart_balanced w₁ w₂ w₃ rb rg bg chart T ht hi many few p hp q hq)
 
 /-- The affine cubic used for the finite cyclic configurations. -/
 noncomputable def cubicPoint (t : ℝ) : ℝ² :=

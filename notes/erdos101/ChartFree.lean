@@ -22,25 +22,6 @@ private theorem separating_slope : ∀ S : Finset ℝ², ∃ t : ℝ,
   · have ht' : t = (q 0-p 0)/(p 1-q 1) := (eq_div_iff (sub_ne_zero.mpr h)).mpr (by nlinarith [he])
     exact (ht (Finset.mem_image.mpr ⟨(p,q),Finset.mem_product.mpr ⟨hp,hq⟩,ht'.symm⟩)).elim
 
-private lemma nonCollinearFor_image_linearEquiv {n : ℕ} {S : Set ℝ²}
-    (e : ℝ² ≃ₗ[ℝ] ℝ²) (hS : NonCollinearFor n S) :
-    NonCollinearFor n (e '' S) := by
-  intro A hA hFin hCard hCol
-  have hpre_sub : e.symm '' A ⊆ S := by
-    rintro x ⟨y, hy, rfl⟩
-    obtain ⟨z, hz, rfl⟩ := hA hy
-    simpa using hz
-  have hpre_fin : (e.symm '' A).Finite := hFin.image _
-  have hpre_card : (e.symm '' A).ncard = n := by
-    rw [Set.ncard_image_of_injective _ e.symm.injective, hCard]
-  have hpre_col : Collinear ℝ (e.symm '' A) := by
-    obtain ⟨p0, v, hp⟩ := (collinear_iff_exists_forall_eq_smul_vadd _).mp hCol
-    refine (collinear_iff_exists_forall_eq_smul_vadd _).mpr ⟨e.symm p0, e.symm v, ?_⟩
-    rintro _ ⟨q, hq, rfl⟩
-    obtain ⟨r, rfl⟩ := hp q hq
-    exact ⟨r, by simp [vadd_eq_add, map_add, map_smul]⟩
-  exact hS (e.symm '' A) hpre_sub hpre_fin hpre_card hpre_col
-
 private lemma map_line_eq (e : ℝ² ≃ₗ[ℝ] ℝ²) (p q : ℝ²) :
     (line[ℝ, p, q]).map e.toLinearMap.toAffineMap = line[ℝ, e p, e q] := by
   rw [AffineSubspace.map_span, Set.image_pair]
@@ -76,16 +57,15 @@ private theorem mem_line_equiv (e : ℝ² ≃ₗ[ℝ] ℝ²) (p q x : ℝ²) :
   rw [← map_line_eq]
   exact ⟨fun ⟨y,hy,he⟩ => e.injective he ▸ hy, fun hx => ⟨x,hx,rfl⟩⟩
 
-theorem every_pair_completes {W₁ W₂ W₃ : Finset ℝ²} {m h : ℕ}
+theorem every_pair_balanced {W₁ W₂ W₃ : Finset ℝ²} {m h : ℕ}
     (w₁ : W₁.card = m) (w₂ : W₂.card = m) (w₃ : W₃.card = m)
     (rb : Disjoint W₁ W₂) (rg : Disjoint W₁ W₃) (bg : Disjoint W₂ W₃)
-    (no5 : NonCollinearFor 5 ((W₁ ∪ W₂ ∪ W₃ : Finset ℝ²) : Set ℝ²))
     (T : Finset (ℝ² × ℝ² × ℝ²))
     (ht : ∀ e ∈ T, e.1 ∈ W₁ ∧ e.2.1 ∈ W₂ ∧ e.2.2 ∈ W₃ ∧ e.2.2 ∈ line[ℝ,e.1,e.2.1])
     (hi : (T : Set (ℝ² × ℝ² × ℝ²)).InjOn (fun e => line[ℝ,e.1,e.2.1]))
     (many : m ^ 2 ≤ T.card + h) (few : h + 1 < m) :
     ∀ p ∈ W₁, ∀ q ∈ W₂, let pred := fun s => s ∈ line[ℝ,p,q]
-      (W₁.filter pred).card = 1 ∧ (W₂.filter pred).card = 1 ∧ (W₃.filter pred).card = 1 := by
+      (W₁.filter pred).card = (W₂.filter pred).card ∧ (W₂.filter pred).card = (W₃.filter pred).card := by
   classical
   let S := W₁ ∪ W₂ ∪ W₃
   obtain ⟨t, ht'⟩ := separating_slope S
@@ -99,7 +79,6 @@ theorem every_pair_completes {W₁ W₂ W₃ : Finset ℝ²} {m h : ℕ}
     rintro _ ⟨p,hp,rfl⟩ _ ⟨q,hq,rfl⟩ he
     apply congrArg e
     exact ht' p hp q hq (by simpa [e, shear] using he)
-  have no5' := nonCollinearFor_image_linearEquiv e no5
   have marks : ∀ u ∈ T.map triple.toEmbedding,
       u.1 ∈ W₁.map b ∧ u.2.1 ∈ W₂.map b ∧ u.2.2 ∈ W₃.map b ∧ u.2.2 ∈ line[ℝ,u.1,u.2.1] := by
     intro u hu
@@ -117,11 +96,11 @@ theorem every_pair_completes {W₁ W₂ W₃ : Finset ℝ²} {m h : ℕ}
     apply map_affineSubspace_injective e
     change line[ℝ, e a.1, e a.2.1] = line[ℝ, e b₀.1, e b₀.2.1] at eq
     simpa only [map_line_eq] using eq
-  have result := every_red_blue_pair_completes
+  have result := chart_balanced
     (w₁ := (Finset.card_map _).trans w₁) (w₂ := (Finset.card_map _).trans w₂)
     (w₃ := (Finset.card_map _).trans w₃) ((Finset.disjoint_map b).mpr rb)
     ((Finset.disjoint_map b).mpr rg) ((Finset.disjoint_map b).mpr bg)
-    (by rw [un]; exact chart) (by rw [un, image]; exact no5') _ marks inj (by simpa using many) few
+    (by rw [un]; exact chart) _ marks inj (by simpa using many) few
   intro p hp q hq
   have ans := result (e p) (Finset.mem_map.mpr ⟨_, hp, rfl⟩) (e q) (Finset.mem_map.mpr ⟨_,hq,rfl⟩)
   have cnt (W : Finset ℝ²) : ((W.map b).filter (fun s => s ∈ line[ℝ,e p,e q])).card =
@@ -131,5 +110,19 @@ theorem every_pair_completes {W₁ W₂ W₃ : Finset ℝ²} {m h : ℕ}
     ext x
     simp [b, mem_line_equiv]
   exact (by simpa only [cnt] using ans)
+
+theorem every_pair_completes {W₁ W₂ W₃ : Finset ℝ²} {m h : ℕ}
+    (w₁ : W₁.card = m) (w₂ : W₂.card = m) (w₃ : W₃.card = m)
+    (rb : Disjoint W₁ W₂) (rg : Disjoint W₁ W₃) (bg : Disjoint W₂ W₃)
+    (no5 : NonCollinearFor 5 ((W₁ ∪ W₂ ∪ W₃ : Finset ℝ²) : Set ℝ²))
+    (T : Finset (ℝ² × ℝ² × ℝ²))
+    (ht : ∀ e ∈ T, e.1 ∈ W₁ ∧ e.2.1 ∈ W₂ ∧ e.2.2 ∈ W₃ ∧ e.2.2 ∈ line[ℝ,e.1,e.2.1])
+    (hi : (T : Set (ℝ² × ℝ² × ℝ²)).InjOn (fun e => line[ℝ,e.1,e.2.1]))
+    (many : m ^ 2 ≤ T.card + h) (few : h + 1 < m) :
+    ∀ p ∈ W₁, ∀ q ∈ W₂, let pred := fun s => s ∈ line[ℝ,p,q]
+      (W₁.filter pred).card = 1 ∧ (W₂.filter pred).card = 1 ∧ (W₃.filter pred).card = 1 := by
+  intro p hp q hq
+  exact simple_of_no_five hp rb rg bg no5
+    (every_pair_balanced w₁ w₂ w₃ rb rg bg T ht hi many few p hp q hq)
 
 end MarkedTriples
