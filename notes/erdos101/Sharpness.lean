@@ -1,4 +1,5 @@
 import CyclicNet
+import CubicCapture
 import CubicOccupancy
 import ChartFree
 
@@ -25,7 +26,7 @@ private lemma colors_disjoint {m : ℕ} {f g : Fin m → ℝ²} (ne : ∀ i j, f
 
 /-- For every m ≥ 2 there are three disjoint m-point sets in the real plane with no five
 collinear and m(m−1)+1 marked triples on distinct lines, but an incomplete red-blue pair. -/
-theorem completion_threshold_sharp {m : ℕ} (hm : 2 ≤ m) :
+theorem completion_threshold_sharp_with_capture {m : ℕ} (hm : 2 ≤ m) :
     ∃ (R B G : Finset ℝ²) (T : Finset (ℝ² × ℝ² × ℝ²)),
       R.card = m ∧ B.card = m ∧ G.card = m ∧
       Disjoint R B ∧ Disjoint R G ∧ Disjoint B G ∧
@@ -33,6 +34,8 @@ theorem completion_threshold_sharp {m : ℕ} (hm : 2 ≤ m) :
       T.card = (m-1)*m+1 ∧
       (∀ e ∈ T, e.1 ∈ R ∧ e.2.1 ∈ B ∧ e.2.2 ∈ G ∧ e.2.2 ∈ line[ℝ,e.1,e.2.1]) ∧
       ((T : Set (ℝ² × ℝ² × ℝ²)).InjOn (fun e => line[ℝ,e.1,e.2.1])) ∧
+      (∃ F : MvPolynomial (Fin 2) ℝ, F ≠ 0 ∧ F.totalDegree ≤ 3 ∧
+        (R ∪ B ∪ G).card - 1 ≤ ((R ∪ B ∪ G).filter (fun p => MvPolynomial.eval (fun j => p j) F = 0)).card) ∧
       ∃ r ∈ R, ∃ b ∈ B, ∀ g ∈ G, g ∉ line[ℝ,r,b] := by
   classical
   let o : Fin m := ⟨0,by omega⟩
@@ -83,10 +86,8 @@ theorem completion_threshold_sharp {m : ℕ} (hm : 2 ≤ m) :
   have ti : Function.Injective triple := by
     intro u v eq
     exact Prod.ext (rinj (congrArg Prod.fst eq)) (binj (congrArg (fun t : ℝ² × ℝ² × ℝ² => t.2.1) eq))
-  refine ⟨_,_,_,selected.image triple,color_card rinj,color_card binj,color_card ginj,
-    colors_disjoint rb, colors_disjoint rg, colors_disjoint (sep (c:=2) (d:=4)
-      (by decide) (by decide) (by decide) (by decide) (by decide)),?_,?_,?_,?_,?_⟩
-  · apply NonCollinearFor.subset _ (no_five_insert_of_no_four (regular_cubic_no_four (7*(m:ℤ))) x)
+  have sub : (↑(Finset.univ.image r ∪ Finset.univ.image b ∪ Finset.univ.image g) : Set ℝ²) ⊆
+      insert x {v | ∃ t : ℤ, 0 < t ∧ t < 7*(m:ℤ) ∧ v = regularCubicPoint (7*(m:ℤ)) t} := by
     have mem (i : Fin m) (c : ℤ) (lo : 0<c) (hi : c<7) :
         netPoint m c i ∈ {v | ∃ t : ℤ, 0<t ∧ t<7*(m:ℤ) ∧ v=regularCubicPoint (7*(m:ℤ)) t} :=
       ⟨_,(label_bounds i lo hi).1,(label_bounds i lo hi).2,rfl⟩
@@ -101,6 +102,11 @@ theorem completion_threshold_sharp {m : ℕ} (hm : 2 ≤ m) :
         exact Or.inr (mem i 2 (by decide) (by decide))
     · obtain ⟨i,_,rfl⟩ := Finset.mem_image.mp h
       exact Or.inr (mem i 4 (by decide) (by decide))
+  refine ⟨_,_,_,selected.image triple,color_card rinj,color_card binj,color_card ginj,
+    colors_disjoint rb, colors_disjoint rg, colors_disjoint (sep (c:=2) (d:=4)
+      (by decide) (by decide) (by decide) (by decide) (by decide)),
+    NonCollinearFor.subset sub (no_five_insert_of_no_four (regular_cubic_no_four _) x),?_,?_,?_,
+    cubic_capture_of_displacement _ x _ sub,?_⟩
   · rw [Finset.card_image_of_injective _ ti]
     dsimp only [selected]
     rw [Finset.card_insert_of_notMem (by simp), Finset.product_eq_sprod, Finset.card_product, Finset.card_erase_of_mem (Finset.mem_univ _)]
@@ -126,6 +132,18 @@ theorem completion_threshold_sharp {m : ℕ} (hm : 2 ≤ m) :
     intro v hv bad
     obtain ⟨j,_,rfl⟩ := Finset.mem_image.mp hv
     exact ((pattern o one).mp ⟨j,bad⟩).elim (fun h => h rfl) diff
+
+theorem completion_threshold_sharp {m : ℕ} (hm : 2 ≤ m) :
+    ∃ (R B G : Finset ℝ²) (T : Finset (ℝ² × ℝ² × ℝ²)),
+      R.card = m ∧ B.card = m ∧ G.card = m ∧
+      Disjoint R B ∧ Disjoint R G ∧ Disjoint B G ∧
+      NonCollinearFor 5 ((R ∪ B ∪ G : Finset ℝ²) : Set ℝ²) ∧
+      T.card = (m-1)*m+1 ∧
+      (∀ e ∈ T, e.1 ∈ R ∧ e.2.1 ∈ B ∧ e.2.2 ∈ G ∧ e.2.2 ∈ line[ℝ,e.1,e.2.1]) ∧
+      ((T : Set (ℝ² × ℝ² × ℝ²)).InjOn (fun e => line[ℝ,e.1,e.2.1])) ∧
+      ∃ r ∈ R, ∃ b ∈ B, ∀ g ∈ G, g ∉ line[ℝ,r,b] := by
+  obtain ⟨R,B,G,T,r,b,g,rb,rg,bg,cap,card,marks,inj,_,miss⟩ := completion_threshold_sharp_with_capture hm
+  exact ⟨R,B,G,T,r,b,g,rb,rg,bg,cap,card,marks,inj,miss⟩
 
 /-- An arrangement with at least t marked rainbow lines and a red-blue pair
 whose line contains no green point. All three color classes have size m. -/
