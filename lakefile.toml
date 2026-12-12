@@ -1,0 +1,14 @@
+name = "broad_sets_review"
+defaultTargets = ["BroadReview"]
+
+[leanOptions]
+autoImplicit = false
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.33.1"
+
+[[lean_lib]]
+name = "BroadReview"
+roots = ["Question", "BroadSets", "BroadReview"]
